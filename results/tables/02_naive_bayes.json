@@ -1,0 +1,81 @@
+{
+  "dataset_sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+  "seed": 42,
+  "dirichlet_alpha": 2.0,
+  "bernoulli_beta_alpha": 1.0,
+  "vocabulary_size": 7264,
+  "validation_size": 774,
+  "models": {
+    "Bernoulli": {
+      "scored": 774,
+      "all_classes_impossible": 0,
+      "true_class_impossible_among_scored": 0,
+      "accuracy_on_scored": 0.9728682170542635,
+      "mean_log_loss_on_scored": 0.31575590792408836
+    },
+    "Multinomial MLE": {
+      "scored": 711,
+      "all_classes_impossible": 63,
+      "true_class_impossible_among_scored": 8,
+      "accuracy_on_scored": 0.9859353023909986,
+      "mean_log_loss_on_scored": null
+    },
+    "Multinomial MAP": {
+      "scored": 774,
+      "all_classes_impossible": 0,
+      "true_class_impossible_among_scored": 0,
+      "accuracy_on_scored": 0.9806201550387597,
+      "mean_log_loss_on_scored": 0.12410235626047608
+    },
+    "Multinomial mean": {
+      "scored": 774,
+      "all_classes_impossible": 0,
+      "true_class_impossible_among_scored": 0,
+      "accuracy_on_scored": 0.9780361757105943,
+      "mean_log_loss_on_scored": 0.16175527842659493
+    },
+    "Multinomial integrated": {
+      "scored": 774,
+      "all_classes_impossible": 0,
+      "true_class_impossible_among_scored": 0,
+      "accuracy_on_scored": 0.9780361757105943,
+      "mean_log_loss_on_scored": 0.1610325173652784
+    }
+  },
+  "diagnostics": {
+    "rare_training_word": "000pes",
+    "rare_word_training_count": 1,
+    "rare_word_mle_by_class": [
+      2.122826756108434e-05,
+      0.0
+    ],
+    "rare_word_posterior_mean_by_class": [
+      4.867364322219518e-05,
+      7.730663677476712e-05
+    ],
+    "in_vocabulary_zero_mle_per_class": [
+      1527,
+      4842
+    ],
+    "validation_token_occurrences": 12139,
+    "validation_oov_token_occurrences": 862,
+    "toy_repeated_token": {
+      "posterior_parameters": [
+        2.0,
+        1.0
+      ],
+      "plug_in_probability": 0.4444444444444444,
+      "integrated_probability": 0.49999999999999994
+    },
+    "underflow_demo": {
+      "direct_products": [
+        0.0,
+        0.0
+      ],
+      "log_scores": [
+        -2302.5850929940457,
+        -1956.011502714073
+      ]
+    }
+  }
+}

@@ -1,0 +1,123 @@
+# Experiment report
+
+This report covers the first two sections of the [internship assignment](../Intern_01_Python_Statistics_Project.pdf). The theory follows the [probability and statistics study guide](../Probability_Statistics_Study_Guide_Audited_Expanded.pdf), especially Chapters 1, 3–6, 9, and 12. The data source is the [UCI SMS Spam Collection](https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip). Run the experiments from the repository root using the [setup instructions](README.md).
+
+## 01. Statistical analysis
+
+**Hypothesis.** Spam is a minority. Spam messages tend to be longer, and `free` and `win` each provide information about the class. Mixing classes can change the apparent dependence between these words.
+
+**Theoretical expectation.** Independence requires the joint table to equal the outer product of its marginals. Conditional independence requires that equality separately within each class. The difference for the both-present cell is the covariance of the binary indicators. Word/class mutual information is zero for an exactly independent population table.
+
+**Setup.** Start with 5,574 UCI rows. Normalize Unicode, case, and whitespace and group by normalized text before splitting. Removed 415 same-label duplicate rows and found zero conflicting groups. The seed-42 split of 5,159 messages has 3,611 train, 774 validation, and 774 test. All statistics below use training messages.
+
+| Class | Training messages | Mean tokens | Standard deviation |
+|---|---:|---:|---:|
+| Ham | 3,162 | 14.90 | 12.10 |
+| Spam | 449 | 25.26 | 6.18 |
+
+| Group | Messages containing both words | Covariance of presence |
+|---|---:|---:|
+| Overall | 6 | 0.001314 |
+| Ham | 0 | -0.000014 |
+| Spam | 6 | -0.001240 |
+
+**Results and interpretation.** Spam is 12.43% of training messages. Word/class mutual information is 0.0523 bits for `free` and 0.0222 bits for `win`. Overall covariance is positive while the class-specific estimates are negative. Both words occur more frequently in spam, which can create positive association when the classes are pooled. Only six training messages contain both words, so the within-class estimates are sensitive to small changes in the sample. These descriptive differences motivate checking Naive Bayes probability quality later.
+
+**NLP application.** Message length and token presence are interpretable screening features. Per-class histograms and contingency tables help identify class imbalance and reveal when a conditional-independence assumption needs empirical scrutiny.
+
+Raw counts, probability tables, vocabulary size, and token frequencies are in [the summary JSON](results/tables/01_summary.json). Plots are in [results/figures/](results/figures/).
+
+### Methods and assignment answers
+
+- **Cleaning and measurements.** Normalize Unicode, case, and whitespace before grouping identical texts. Keep the first same-label copy and discard any group with conflicting labels. After splitting, count token occurrences and measure message lengths separately for ham and spam. The three plots show class counts, the 15 most frequent tokens in each class, and class-normalized length distributions.
+- **Expectation, variance, standard deviation, and covariance.** Give each observation weight `1/n`. Expectation is the average, variance is the average squared distance from the mean, and standard deviation is the square root of variance. Covariance averages products of paired deviations from their respective means. For binary indicators it equals `P(X=1,Y=1) - P(X=1)P(Y=1)`.
+- **Joint, marginal, and conditional probability.** Build a count table with `free` presence as the row and `win` presence as the column. Divide by the grand total for the joint table, sum rows or columns for marginal probabilities, and divide each joint row by its marginal for `P(win flag | free flag)`. An empty conditioning group gives an undefined conditional.
+- **Independence and conditional independence.** The overall count table is `[[3455,30],[120,6]]` in absent/present order. The observed joint presence is `6/3611 ≈ 0.001662`. Independence would predict `(126/3611)(36/3611) ≈ 0.000348`. Within ham the table is `[[3124,4],[34,0]]`. Within spam it is `[[331,26],[86,6]]`. The joint presence rate in spam is `6/449`, compared with `(92/449)(32/449)` under within-spam independence. The joint tables deviate from exact empirical factorization. Sparse co-occurrences limit what we can conclude about population independence.
+- **Entropy and mutual information.** Entropy averages `-log2(p)` under the observed distribution. Class entropy is 0.54172 bits. Presence entropy is 0.21837 bits for `free` and 0.08059 bits for `win`. Word/class mutual information averages `log2(P(word flag, label)/(P(word flag)P(label)))` over the joint table. The values in this run were 0.05231 and 0.02224 bits respectively.
+
+### Theory compared with the code
+
+Use the four paired observations `(0,0), (0,1), (0,1), (1,1)`. The hand calculation puts two observations in the top-right cell. One of four contains both words, and the sole `free` observation contains `win`.
+
+| Quantity | Hand calculation | Code result |
+|---|---|---|
+| Count table | `[[1,2],[0,1]]` | `[[1,2],[0,1]]` |
+| Joint table | `[[1/4,2/4],[0,1/4]]` | `[[0.25,0.50],[0.00,0.25]]` |
+| Marginals for X and Y | `[3/4,1/4]` and `[1/4,3/4]` | `[0.75,0.25]` and `[0.25,0.75]` |
+| Conditional rows | `[[1/3,2/3],[0,1]]` | `[[0.333333,0.666667],[0,1]]` |
+| Covariance of flags | `1/4 - (1/4)(3/4) = 1/16` | `0.0625` |
+| Moments of `[1,3]` | Mean 2, variance 1, standard deviation 1 | `2.0, 1.0, 1.0` |
+| Information checks | Independent balanced flags give 0 bits. Identical balanced flags give 1 bit. | `0.0` and `1.0` |
+
+The Task 01 suite also passes checks for constant variance, undefined conditioning, invalid all-zero tables, reproducible disjoint splits, normalized duplicates and conflicting labels, and a vocabulary that excludes held-out-only words. [Task 01 tests](tests/task_01/)
+
+## 02. Naive Bayes
+
+**Hypothesis.** Smoothing will prevent zero probabilities for vocabulary terms missing from one class. Compared with a fixed posterior mean, integrated prediction will change the evidence for repeated tokens.
+
+**Setup.** Use the Section 01 cleaning policy and seed-42 split. Fit the vocabulary and model parameters on 3,611 training messages. Compare predictions on all 774 validation messages. Bernoulli uses Beta(1,1) smoothing for each word/class pair. Multinomial MAP, posterior mean, and integrated prediction use a symmetric Dirichlet with parameter 2 per word. The test split is reserved for later evaluation.
+
+| Model | Scored / 774 | Accuracy on scored messages | Mean log loss on scored messages |
+|---|---:|---:|---:|
+| Bernoulli | 774 | 97.29% | 0.3158 |
+| Multinomial MLE | 711 | 98.59% | Infinite |
+| Multinomial MAP | 774 | 98.06% | 0.1241 |
+| Multinomial posterior mean | 774 | 97.80% | 0.1618 |
+| Multinomial integrated | 774 | 97.80% | 0.1610 |
+
+**Interpretation.** MLE gives both classes zero likelihood on 63 messages, and gives the true class zero likelihood on eight of the messages it can score. Its accuracy describes a smaller subset and its scored-subset log loss is infinite. MAP had the lowest validation loss among the full-coverage configurations in this run. The two Bayesian predictive approaches have equal aggregate accuracy here, and their log losses differ slightly. These are exploratory validation results. The ranking can depend on feature assumptions and prior strength.
+
+**Diagnostic examples.** The training vocabulary has 7,264 words. MLE assigns probability zero to 1,527 vocabulary entries in ham and 4,842 in spam. There are 862 out-of-vocabulary token occurrences among 12,139 validation tokens. In the repeated-token example with posterior parameters (2,1), the plug-in probability is 4/9 and the integrated probability is 1/2. For a long sequence, the direct products of 500 factors of 0.01 or 0.02 both round to zero while their log scores remain finite and distinct.
+
+**NLP application.** Vocabulary smoothing supports inference on class-rare tokens, and log-space arithmetic supports inference on long inputs. Track out-of-vocabulary rates when deploying a vocabulary-based text model.
+
+See the [comparison chart](results/figures/02_naive_bayes_validation.png), [summary](results/tables/02_naive_bayes.json), and [per-message scores](results/predictions/02_validation_probabilities.json).
+
+### Methods and assignment answers
+
+**Bernoulli presence and absence.** For each class and word, count the training messages containing the word. With Beta(1,1), a word present in `d` of `N` class messages has fitted presence probability `(d+1)/(N+2)`. Its absence probability is the complement. The scorer loops over every vocabulary column and explicitly adds its log presence probability if the word appeared, or its log absence probability otherwise. The class log prior is added once. This implements the conditional-independence assumption over yes/no features for each class.
+
+**Multinomial estimates and the Dirichlet update.** For a fixed class, the unknown word distribution is a vector of nonnegative probabilities that sum to one. The Dirichlet prior describes uncertainty over this vector. The categorical likelihood for token counts contributes a factor proportional to the product of `p_i ^ count_i`. The prior density contributes a product of `p_i ^ (alpha_i - 1)`. Multiplying them adds the exponents and yields posterior parameters `alpha_i + count_i`.
+
+For `[call, free, win]`, suppose the ham tokens are `call call call free`. The observed counts are `[3,1,0]`. Starting with `Dirichlet(2,2,2)` gives new parameters `[2+3,2+1,2+0] = [5,3,2]`. These are posterior parameters. Normalizing them produces a probability vector.
+
+| Multinomial estimator | How it turns counts into probabilities | Ham toy example |
+|---|---|---|
+| MLE | Normalize raw counts, with class token total as the denominator | `[3,1,0]/4` |
+| Posterior mean | Normalize posterior parameters `alpha + counts` | `[5,3,2]/10` |
+| Interior MAP | Normalize posterior parameters minus one | `[4,2,1]/7` |
+
+The mean is the average probability vector under the posterior. MAP is where its density peaks. The interior MAP formula requires every posterior parameter to exceed 1. With `alpha=1` and a zero class count, at least one posterior parameter equals 1, so the positive interior formula does not apply. If a posterior parameter is below 1, the density can grow without bound as its probability approaches zero. The code checks the interior condition and raises an explicit error. The experiment uses `alpha=2` so all fitted class/word combinations meet it.
+
+**Smoothing and underflow.** Smoothing gives some probability to vocabulary outcomes with small or zero class counts. It increases the numerator for an unobserved class token and increases the denominator for every token in that class. In the toy example raw MLE gives `win` zero probability in ham, the posterior mean gives `2/10`, and MAP gives `1/7`. The real diagnostic finds a token seen once globally. Its MLE probability in spam is 0 and its posterior-mean probability is about 0.0000773. Tokens outside the training vocabulary are skipped and counted in the diagnostics. Log arithmetic addresses a separate numerical issue. Multiplying 500 positive probabilities can round the result to zero. Adding their logs preserves finite scores of about -2302.5851 and -1956.0115 for the reported examples. A truly zero MLE probability still has log probability `-inf`.
+
+**Integrated prediction.** For a sequence, use the class's current posterior mean for the first token, increment that observed token's temporary parameter, then repeat. Under parameters `[2,1]`, the first token repeated twice has probability `(2/3)(3/4) = 1/2`. Holding the posterior mean fixed instead gives `(2/3)^2 = 4/9`. The temporary updates reset for the next document. Both models compute one log score per class, then normalize the prior-weighted likelihoods across ham and spam.
+
+### Theory compared with the code
+
+The tests train on ham `call call`, ham `call free`, and spam `free win win`. The priors are `[2/3,1/3]`. In the vocabulary order above, the Multinomial count rows are `[3,1,0]` and `[0,1,2]`.
+
+| Check | Hand calculation | Code result |
+|---|---|---|
+| Bernoulli scores for `free` | Ham `(2/3)(1/4)(2/4)(3/4)=1/16`. Spam `(1/3)(2/3)(2/3)(1/3)=4/81`. Normalize to `[81/145,64/145]`. | `[0.55862069,0.44137931]` |
+| Multinomial MLE | Normalize each raw count row | `[3/4,1/4,0]` and `[0,1/3,2/3]` |
+| Multinomial MAP at alpha 2 | Normalize counts plus one | `[4/7,2/7,1/7]` and `[1/6,2/6,3/6]` |
+| Multinomial posterior mean at alpha 2 | Normalize counts plus two | `[5/10,3/10,2/10]` and `[2/9,3/9,4/9]` |
+| Integrated two-token likelihood | `(2/3)(3/4) = 0.5` | `0.49999999999999994` |
+| Integrated spam posterior for `win win` | Normalize ham `(2/3)(2/10)(3/11)` and spam `(1/3)(4/9)(5/10)`. Spam is `55/82`. | `0.67073171` |
+| Stable normalization | Equal log scores correspond to equal class probabilities | `[-10000,-10000]` becomes `[0.5,0.5]` |
+
+The suite also confirms that repeating a word leaves Bernoulli evidence unchanged, Multinomial repetition can strengthen evidence, an all-unknown Multinomial input falls back to the class prior, an all-impossible input raises an error, the integrated predictor preserves the original parameters, and a 5,000-token message yields finite normalized class probabilities. [Task 02 tests](tests/task_02/test_naive_bayes.py)
+
+### Verification commands
+
+From the repository root in PowerShell, with the environment set up according to the README:
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\src).Path
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe experiments/01_data_analysis.py
+.\.venv\Scripts\python.exe experiments/02_naive_bayes.py
+```
+
+All 12 tests passed and both experiments completed. Bernoulli's explicit vocabulary loop produced the same validation coverage and accuracy as the previous scoring formula. The numerical log loss agrees to the reported precision.

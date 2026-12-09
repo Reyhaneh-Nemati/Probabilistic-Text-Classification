@@ -1,0 +1,22 @@
+task 1:
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_descriptive.py -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe experiments/01_data_analysis.py
+git check-ignore data/raw/SMSSpamCollection
+
+choosing the words:
+.\.venv\Scripts\python.exe experiments/01_data_analysis.py --words call now --output data/rehearsal_call_now
+
+
+task2:
+
+test: 
+$env:PYTHONPATH = (Resolve-Path .\src).Path
+.\.venv\Scripts\python.exe -m unittest discover -s tests/task_02 -v
+
+experiment:
+.\.venv\Scripts\python.exe experiments/02_naive_bayes.py
+$env:PYTHONPATH = (Resolve-Path .\src).Path
+.\.venv\Scripts\python.exe experiments/02_naive_bayes.py --alpha 4 --output data/rehearsal_nb_alpha4
+
+
