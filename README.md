@@ -50,3 +50,7 @@ Run one test file with `.\.venv\Scripts\python.exe -m unittest discover -s tests
 ## Learn Section 05
 
 Run the experiment with `.\.venv\Scripts\python.exe experiments/05_calibration_and_cost.py` and the tests with `.\.venv\Scripts\python.exe -m unittest discover -s tests/task_05 -v`. Discovery from `tests/` includes all five tasks. [Calibration, decision costs, and code walkthrough](TASK_05_WALKTHROUGH.md)
+
+## Learn Section 06
+
+Run the experiment with `.\.venv\Scripts\python.exe experiments/06_shift_and_sampling.py` and the tests with `.\.venv\Scripts\python.exe -m unittest discover -s tests/task_06 -v`. Discovery from `tests/` includes all six tasks. [Label shift, sampling, and code walkthrough](TASK_06_WALKTHROUGH.md)

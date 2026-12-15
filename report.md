@@ -169,3 +169,35 @@ All 12 tests passed and both experiments completed. Bernoulli's explicit vocabul
 **Interpretation.** The cutoff of 5/6 eliminates the observed false positive and yields more missed spam in this sample. Its three fewer missed spam messages after scaling account for the six-unit cost reduction at that threshold. The 0.5 rule had lower observed cost. The Bayes result describes expected cost with accurate conditional probabilities, while the measured curve reflects fitted probabilities and a finite sample. No threshold was selected from that curve.
 
 **Checks and application.** Four direct tests verify temperature identity and order, a known optimum, reliability-bin coordinates and ECE, and the cutoff and costs on three hand-calculated messages. The SMS example shows how calibration and the relative cost of mistakes both affect the policy for blocking legitimate texts. [Reliability diagram](results/figures/05_reliability.png) · [Cost curve](results/figures/05_threshold_cost.png) · [Results and bin counts](results/tables/05_calibration_and_cost.json) · [Walkthrough](TASK_05_WALKTHROUGH.md)
+
+## 06. Label shift, importance sampling, and ensemble uncertainty
+
+**Hypotheses.** Replacing the class prior should improve predictions under label shift when the source probabilities are accurate. Importance weighting should recover the target mean in expectation when the proposal covers the target. Large weights should increase variance in this SMS experiment. For a fixed message, the variance of a binary outcome from a uniformly chosen classifier should equal the within-model and between-model variance contributions added together.
+
+**Label-shift simulation.** Reuse the seed-42 split and the Task 05 logistic settings. Retrain on the original training split and refit the temperature on validation. The source spam prior is 12.43%. For each target prior, draw 10,000 observations by choosing a class at the specified prevalence and sampling with replacement from its fixed held-out pool. Apply the Bayes correction by adding target prior log-odds and subtracting source prior log-odds. Compare both forecasts on the same sampled messages. Cost is mean cost per message at the Task 05 cutoff of 5/6.
+
+| Target spam | Log loss, original → corrected | Brier | ECE | Mean cost |
+|---|---:|---:|---:|---:|
+| 5% | 0.0355 → 0.0371 | 0.0077 → 0.0087 | 0.0093 → 0.0069 | 0.0266 → 0.0384 |
+| 12.43% | 0.0671 → 0.0671 | 0.0154 → 0.0154 | 0.0116 → 0.0116 | 0.0630 → 0.0630 |
+| 30% | 0.1346 → 0.1050 | 0.0344 → 0.0271 | 0.0419 → 0.0162 | 0.1508 → 0.0992 |
+| 50% | 0.2100 → 0.1230 | 0.0552 → 0.0337 | 0.0790 → 0.0225 | 0.2562 → 0.1290 |
+
+Correction helps across all measured scores at 30% and 50%, while at 5% it improves ECE and raises the other measured scores. Bayes' formula applies to the true source probabilities under label shift. The fitted probabilities are estimates and the reported measures use finite resamples. The original source prior is a control with a zero correction.
+
+**Importance sampling.** Freeze the calibrated source predictions so every trial estimates the same loss function. Held-out class means are 0.01505 for ham and 0.41315 for spam. Their 50/50 average gives exact target loss 0.21410 on the fixed pools. For each proposal and sample size, take 1,000 repeated draws. The raw mean estimates the proposal expectation. The weighted mean uses `P(class)/Q(class)` for each message's loss and divides by sample size.
+
+| Proposal spam | Samples per trial | Raw bias | Raw variance | Weighted bias | Weighted variance |
+|---|---:|---:|---:|---:|---:|
+| 50% | 100 | -0.0007 | 0.005257 | -0.0007 | 0.005257 |
+| 50% | 1,000 | -0.0000 | 0.000552 | -0.0000 | 0.000552 |
+| 10% | 100 | -0.1608 | 0.001166 | -0.0065 | 0.028378 |
+| 10% | 1,000 | -0.1591 | 0.000124 | 0.0005 | 0.003034 |
+| 2% | 100 | -0.1906 | 0.000295 | 0.0087 | 0.162296 |
+| 2% | 1,000 | -0.1911 | 0.000027 | 0.0002 | 0.014571 |
+
+The 50% proposal has unit weights. At 2%, spam receives weight 25, which makes the estimate sensitive to individual spam losses. More draws reduce the observed variance. Small empirical weighted biases are deviations over the 1,000 repetitions. A proposal with zero spam probability cannot cover a target with positive spam probability. In the toy check, class losses 1 and 3 give target mean 2, and the covered ham contribution is 0.5. The weighting helper rejects that proposal explicitly.
+
+**Ensemble.** For one validation message selected by proximity to a zero logistic score, Bernoulli, Multinomial MAP, and calibrated logistic regression forecast approximately 0.99975, 0.99999, and 0.49192. Uniformly choosing a model gives marginal spam probability 0.83055 and binary variance 0.14073. The average within-model variance is 0.08340 and the between-model variance is 0.05734. The sum agrees with the direct calculation. Across 100,000 simulations, the mean is 0.82911 and variance is 0.14169.
+
+**Hand checks and application.** Six tests cover equal priors, prior-odds arithmetic, the class sampler, exact importance estimates and missing support, and total variance. When spam prevalence changes in deployment, posterior correction can adapt decisions under a label-shift assumption. The sampling results quantify how scarce observations of a costly class can make estimated deployment loss volatile. [Results JSON](results/tables/06_shift_and_sampling.json) · [Experiment plot](results/figures/06_shift_and_sampling.png) · [Walkthrough](TASK_06_WALKTHROUGH.md)

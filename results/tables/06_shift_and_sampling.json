@@ -1,0 +1,285 @@
+{
+  "dataset_sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+  "seed": 42,
+  "source_spam_prior": 0.12434228745499862,
+  "source_temperature": 0.8408964152537145,
+  "test_pool_size": 774,
+  "label_shift": [
+    {
+      "target_prior": 0.05,
+      "sample_spam_fraction": 0.0508,
+      "sample_size": 10000,
+      "original": {
+        "log_loss": 0.03551072237779184,
+        "brier_score": 0.007685992037333168,
+        "ece": 0.009269772400908862,
+        "decision_cost": {
+          "false_positive": 0,
+          "false_negative": 133,
+          "total": 266,
+          "mean": 0.0266
+        }
+      },
+      "corrected": {
+        "log_loss": 0.03706696175023118,
+        "brier_score": 0.008657226176021243,
+        "ece": 0.006870477549634464,
+        "decision_cost": {
+          "false_positive": 0,
+          "false_negative": 192,
+          "total": 384,
+          "mean": 0.0384
+        }
+      }
+    },
+    {
+      "target_prior": 0.12434228745499862,
+      "sample_spam_fraction": 0.1236,
+      "sample_size": 10000,
+      "original": {
+        "log_loss": 0.06708464341761786,
+        "brier_score": 0.015377057798485092,
+        "ece": 0.011647783071564199,
+        "decision_cost": {
+          "false_positive": 0,
+          "false_negative": 315,
+          "total": 630,
+          "mean": 0.063
+        }
+      },
+      "corrected": {
+        "log_loss": 0.06708464341761786,
+        "brier_score": 0.015377057798485092,
+        "ece": 0.011647783071564199,
+        "decision_cost": {
+          "false_positive": 0,
+          "false_negative": 315,
+          "total": 630,
+          "mean": 0.063
+        }
+      }
+    },
+    {
+      "target_prior": 0.3,
+      "sample_spam_fraction": 0.2975,
+      "sample_size": 10000,
+      "original": {
+        "log_loss": 0.13456568193260274,
+        "brier_score": 0.03443257444967479,
+        "ece": 0.04187854814654969,
+        "decision_cost": {
+          "false_positive": 0,
+          "false_negative": 754,
+          "total": 1508,
+          "mean": 0.1508
+        }
+      },
+      "corrected": {
+        "log_loss": 0.10496389255040339,
+        "brier_score": 0.027092226767887553,
+        "ece": 0.016204840904728603,
+        "decision_cost": {
+          "false_positive": 12,
+          "false_negative": 436,
+          "total": 992,
+          "mean": 0.0992
+        }
+      }
+    },
+    {
+      "target_prior": 0.5,
+      "sample_spam_fraction": 0.4987,
+      "sample_size": 10000,
+      "original": {
+        "log_loss": 0.20997027652082306,
+        "brier_score": 0.05522514281808901,
+        "ece": 0.0790121088110896,
+        "decision_cost": {
+          "false_positive": 0,
+          "false_negative": 1281,
+          "total": 2562,
+          "mean": 0.2562
+        }
+      },
+      "corrected": {
+        "log_loss": 0.1230233985869642,
+        "brier_score": 0.033719034992629245,
+        "ece": 0.022470890417970877,
+        "decision_cost": {
+          "false_positive": 10,
+          "false_negative": 595,
+          "total": 1290,
+          "mean": 0.129
+        }
+      }
+    }
+  ],
+  "importance_sampling": {
+    "target_spam_prior": 0.5,
+    "target_mean_log_loss": 0.2141010976941837,
+    "class_mean_log_losses": [
+      0.01505232226587895,
+      0.41314987312248846
+    ],
+    "repetitions_per_setting": 1000,
+    "runs": [
+      {
+        "proposal_spam_prior": 0.5,
+        "sample_size": 100,
+        "weights_ham_spam": [
+          1.0,
+          1.0
+        ],
+        "theoretical_raw_bias": 0.0,
+        "raw": {
+          "mean": 0.21336782255184045,
+          "bias": -0.0007332751423432537,
+          "variance": 0.005256933943208527,
+          "rmse": 0.07247216501319452
+        },
+        "weighted": {
+          "mean": 0.21336782255184045,
+          "bias": -0.0007332751423432537,
+          "variance": 0.005256933943208527,
+          "rmse": 0.07247216501319452
+        }
+      },
+      {
+        "proposal_spam_prior": 0.5,
+        "sample_size": 1000,
+        "weights_ham_spam": [
+          1.0,
+          1.0
+        ],
+        "theoretical_raw_bias": 0.0,
+        "raw": {
+          "mean": 0.21407510423266474,
+          "bias": -2.5993461518963867e-05,
+          "variance": 0.0005515829509811459,
+          "rmse": 0.023474071732236965
+        },
+        "weighted": {
+          "mean": 0.21407510423266474,
+          "bias": -2.5993461518963867e-05,
+          "variance": 0.0005515829509811459,
+          "rmse": 0.023474071732236965
+        }
+      },
+      {
+        "proposal_spam_prior": 0.1,
+        "sample_size": 100,
+        "weights_ham_spam": [
+          0.5555555555555556,
+          5.0
+        ],
+        "theoretical_raw_bias": -0.1592390203426438,
+        "raw": {
+          "mean": 0.05327319421622556,
+          "bias": -0.16082790347795814,
+          "variance": 0.0011656665986243626,
+          "rmse": 0.16440838016701326
+        },
+        "weighted": {
+          "mean": 0.20761965601240398,
+          "bias": -0.0064814416817797205,
+          "variance": 0.028378277424484802,
+          "rmse": 0.16849898585254044
+        }
+      },
+      {
+        "proposal_spam_prior": 0.1,
+        "sample_size": 1000,
+        "weights_ham_spam": [
+          0.5555555555555556,
+          5.0
+        ],
+        "theoretical_raw_bias": -0.1592390203426438,
+        "raw": {
+          "mean": 0.054980459221235754,
+          "bias": -0.15912063847294794,
+          "variance": 0.00012428281098345043,
+          "rmse": 0.15951030097210359
+        },
+        "weighted": {
+          "mean": 0.2145749344281531,
+          "bias": 0.0004738367339693905,
+          "variance": 0.0030335771887392655,
+          "rmse": 0.05505241259746012
+        }
+      },
+      {
+        "proposal_spam_prior": 0.02,
+        "sample_size": 100,
+        "weights_ham_spam": [
+          0.5102040816326531,
+          25.0
+        ],
+        "theoretical_raw_bias": -0.19108682441117256,
+        "raw": {
+          "mean": 0.02352280800832137,
+          "bias": -0.19057828968586232,
+          "variance": 0.00029498504354923664,
+          "rmse": 0.19134987472714518
+        },
+        "weighted": {
+          "mean": 0.222755558368996,
+          "bias": 0.008654460674812292,
+          "variance": 0.16229620537993683,
+          "rmse": 0.40275154731438184
+        }
+      },
+      {
+        "proposal_spam_prior": 0.02,
+        "sample_size": 1000,
+        "weights_ham_spam": [
+          0.5102040816326531,
+          25.0
+        ],
+        "theoretical_raw_bias": -0.19108682441117256,
+        "raw": {
+          "mean": 0.02300401277688415,
+          "bias": -0.19109708491729954,
+          "variance": 2.6867397341986908e-05,
+          "rmse": 0.19116729948878347
+        },
+        "weighted": {
+          "mean": 0.2142694076845282,
+          "bias": 0.00016830999034450622,
+          "variance": 0.014571380777401334,
+          "rmse": 0.12065172077047548
+        }
+      }
+    ],
+    "missing_support_example": {
+      "proposal": [
+        1.0,
+        0.0
+      ],
+      "class_losses": [
+        1.0,
+        3.0
+      ],
+      "exact_target_mean": 2.0,
+      "covered_contribution": 0.5,
+      "error": "Proposal lacks support where target probability is positive"
+    }
+  },
+  "ensemble": {
+    "spam_probabilities_by_model": {
+      "Bernoulli NB": 0.9997495918161463,
+      "Multinomial MAP": 0.9999946786546339,
+      "Temperature-scaled logistic regression": 0.49191672641523404
+    },
+    "theory": {
+      "mean": 0.8305536656286714,
+      "marginal_variance": 0.1407342741394485,
+      "mean_conditional_variance": 0.08339677582826614,
+      "variance_of_conditional_means": 0.05733749831118237,
+      "total_variance": 0.1407342741394485
+    },
+    "draws": 100000,
+    "simulated_mean": 0.82911,
+    "simulated_variance": 0.14168660789999998,
+    "validation_message_id": 1051
+  }
+}
