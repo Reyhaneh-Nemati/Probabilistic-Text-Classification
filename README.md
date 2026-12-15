@@ -46,3 +46,7 @@ Run one test file with `.\.venv\Scripts\python.exe -m unittest discover -s tests
 ## Learn Section 04
 
 [Start with the evaluation concepts and follow the code line by line](TASK_04_WALKTHROUGH.md). Run the experiment with `.\.venv\Scripts\python.exe experiments/04_evaluation.py` and the tests with `.\.venv\Scripts\python.exe -m unittest discover -s tests/task_04 -v`. Discovery from `tests/` includes all four tasks.
+
+## Learn Section 05
+
+Run the experiment with `.\.venv\Scripts\python.exe experiments/05_calibration_and_cost.py` and the tests with `.\.venv\Scripts\python.exe -m unittest discover -s tests/task_05 -v`. Discovery from `tests/` includes all five tasks. [Calibration, decision costs, and code walkthrough](TASK_05_WALKTHROUGH.md)

@@ -142,3 +142,30 @@ All 12 tests passed and both experiments completed. Bernoulli's explicit vocabul
 **Hand checks.** All six Task 04 tests passed. The confusion fixture gives `TP=1, FP=2, TN=1, FN=1`, so accuracy and F1 both equal `2/5`. For labels `[0,1]` and forecasts `[0.25,0.75]`, mean log loss equals `-log(0.75)` and the Brier score equals 0.0625. The ECE fixture gives `(2/3)*0.375 + (1/3)*1 = 7/12`. The KL checks cover identical distributions, a known positive value, and zero support in the forecast.
 
 **NLP application.** Precision and recall show the trade-off between blocking ham and catching spam. BCE, Brier, and ECE describe probability quality for later threshold and calibration analysis. [Results JSON](results/tables/04_evaluation.json) · [Walkthrough](TASK_04_WALKTHROUGH.md)
+
+## 05. Calibration and decision theory
+
+**Hypothesis.** A temperature fitted on validation may improve test probability scores. A higher spam threshold should flag fewer legitimate messages and miss more spam.
+
+**Method.** Retrain the Task 03 selected logistic configuration on the original seed-42 training split. Fit one positive temperature by minimizing logit-based BCE on the 774 validation messages, searching a fixed logarithmic grid that includes 1. This scales logits as `z/T`. Larger positive scores produce higher spam probabilities. On the 774 test messages, compare ten-bin reliability diagrams and probability metrics before and after scaling. The reliability curve plots average probability against the observed spam rate for every occupied bin.
+
+**Calibration results.** The grid selected `T=0.8409`, which moved probabilities away from 0.5. Validation BCE moved from 0.0788 to 0.0764.
+
+| Test metric | Original | Temperature scaled |
+|---|---:|---:|
+| Log loss | 0.0686 | 0.0644 |
+| Brier score | 0.0157 | 0.0153 |
+| ECE | 0.0194 | 0.0104 |
+
+**Decision rule.** If the spam probability is `p`, marking spam has expected cost `10*(1-p)` and letting a message through has expected cost `2*p`. Flag spam above `10/(10+2)=5/6`. At equality the two decisions have equal expected cost, and the code chooses ham. The experiment sweeps thresholds and calculates `10*FP + 2*FN`, divided by 774 for the plotted mean.
+
+| Forecasts | Cutoff | False positives | False negatives | Total cost | Cost per SMS |
+|---|---:|---:|---:|---:|---:|
+| Original | 0.5 | 1 | 13 | 36 | 0.0465 |
+| Temperature scaled | 0.5 | 1 | 13 | 36 | 0.0465 |
+| Original | 5/6 | 0 | 28 | 56 | 0.0724 |
+| Temperature scaled | 5/6 | 0 | 25 | 50 | 0.0646 |
+
+**Interpretation.** The cutoff of 5/6 eliminates the observed false positive and yields more missed spam in this sample. Its three fewer missed spam messages after scaling account for the six-unit cost reduction at that threshold. The 0.5 rule had lower observed cost. The Bayes result describes expected cost with accurate conditional probabilities, while the measured curve reflects fitted probabilities and a finite sample. No threshold was selected from that curve.
+
+**Checks and application.** Four direct tests verify temperature identity and order, a known optimum, reliability-bin coordinates and ECE, and the cutoff and costs on three hand-calculated messages. The SMS example shows how calibration and the relative cost of mistakes both affect the policy for blocking legitimate texts. [Reliability diagram](results/figures/05_reliability.png) · [Cost curve](results/figures/05_threshold_cost.png) · [Results and bin counts](results/tables/05_calibration_and_cost.json) · [Walkthrough](TASK_05_WALKTHROUGH.md)

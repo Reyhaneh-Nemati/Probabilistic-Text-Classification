@@ -13,9 +13,9 @@ def _binary_inputs(labels, probabilities):
     return labels, probabilities
 
 
-def classification_metrics(labels, probabilities):
+def classification_metrics(labels, probabilities, threshold=0.5):
     labels, probabilities = _binary_inputs(labels, probabilities)
-    predicted = probabilities > 0.5
+    predicted = probabilities > threshold
     tp = int(np.sum((labels == 1) & predicted))
     fp = int(np.sum((labels == 0) & predicted))
     tn = int(np.sum((labels == 0) & ~predicted))
@@ -44,18 +44,29 @@ def brier_score(labels, probabilities):
 
 
 def expected_calibration_error(labels, probabilities, bins=10):
+    rows = reliability_bins(labels, probabilities, bins)
+    return sum(row["fraction"] * abs(row["mean_probability"] - row["spam_rate"]) for row in rows)
+
+
+def reliability_bins(labels, probabilities, bins=10):
+    """Summarize occupied equal-width bins of predicted spam probability."""
     labels, probabilities = _binary_inputs(labels, probabilities)
     if bins < 1:
         raise ValueError("Expected at least one bin")
     bin_ids = np.minimum((probabilities * bins).astype(int), bins - 1)
-    error = 0.0
+    rows = []
     for index in range(bins):
         in_bin = bin_ids == index
         count = int(in_bin.sum())
         if count:
-            gap = abs(probabilities[in_bin].mean() - labels[in_bin].mean())
-            error += count / len(labels) * gap
-    return float(error)
+            rows.append({
+                "bin": index,
+                "count": count,
+                "fraction": count / len(labels),
+                "mean_probability": float(probabilities[in_bin].mean()),
+                "spam_rate": float(labels[in_bin].mean()),
+            })
+    return rows
 
 
 def prior_baseline(train_labels, size):

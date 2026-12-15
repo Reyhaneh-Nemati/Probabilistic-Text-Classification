@@ -48,15 +48,14 @@ Keep the source open next to this table. Blank lines separate blocks. Line numbe
 | 33–35 | Define probability log loss, validate the inputs, then use `np.where(condition, when_true, when_false)` to select the probability given to each observed label. |
 | 36–38 | If any true-label probability is zero, return infinity. Otherwise return the negative average of the log probabilities as a Python float. |
 | 41–43 | Define Brier, validate the arrays, then subtract label from forecast, square each error, and average. |
-| 46–49 | Define ECE with ten bins by default. Validate the arrays and require at least one bin. |
-| 50 | Multiply by the number of bins and truncate to an integer bin index. `np.minimum` places a forecast of 1 in the final bin instead of giving it an extra bin. |
-| 51–54 | Start the running error at zero. Visit each bin index. Use a Boolean mask to select its forecasts and count them. |
-| 55–58 | Skip empty bins. Inside an occupied bin, take the difference between average forecast and average label, then take its absolute value. The average label is the observed spam rate. Weight the gap by the bin's fraction of the rows, add it to the total, and return the total. |
-| 61–63 | Define the baseline. Reuse the binary validation helper for training labels and discard its second return value using `_`. `np.full(size, labels.mean())` fills a vector of the requested length with the training spam fraction. |
-| 66–70 | Define KL. Convert both probability distributions to floats and check that they have the same vector shape. |
-| 71–73 | Validate each distribution in turn. Its entries must lie in the unit interval and its sum must be close to one within NumPy's rounding tolerance. |
-| 74–76 | Make a mask for outcomes with positive target mass. If an outcome selected by that mask has zero forecast probability, return infinity. |
-| 77–78 | Compute the log ratio as a difference of logs on selected outcomes. Multiply each term by its target probability and sum. |
+| 46–48 | Define ECE with ten bins by default. Get the shared reliability rows, then sum each bin's fraction times the absolute difference between its mean forecast and spam rate. |
+| 51–56 | Validate the arrays and bin count, then multiply by the number of bins and truncate to a bin index. `np.minimum` places a forecast of 1 in the final bin. |
+| 57–69 | Loop over the bins, select each bin with a Boolean mask, and record its size and averages if occupied. Task 05 uses these same rows in its diagrams. |
+| 72–74 | Define the baseline. Reuse the binary validation helper for training labels and discard its second return value using `_`. `np.full(size, labels.mean())` fills a vector with the training spam fraction. |
+| 77–81 | Define KL. Convert both probability distributions to floats and check that they have the same vector shape. |
+| 82–84 | Check that the entries of each distribution are in the unit interval and sum to one within NumPy's rounding tolerance. |
+| 85–87 | Make a mask for positive target mass. If an outcome selected by that mask has zero forecast probability, return infinity. |
+| 88–89 | Compute the log ratio as a difference of logs. Multiply each term by its target probability and sum. |
 
 ## Experiment file line by line
 
