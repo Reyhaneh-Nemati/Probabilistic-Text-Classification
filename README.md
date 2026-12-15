@@ -42,3 +42,7 @@ Run one test file with `.\.venv\Scripts\python.exe -m unittest discover -s tests
 ## Learn Section 02
 
 [Walk through the Naive Bayes source, experiment, tests, and presentation](TASK_02_WALKTHROUGH.md). Run Section 02 with `.\.venv\Scripts\python.exe experiments/02_naive_bayes.py`. Tests are organized under `tests/task_01/` and `tests/task_02/`. The full-suite command above runs both tasks.
+
+## Learn Section 04
+
+[Start with the evaluation concepts and follow the code line by line](TASK_04_WALKTHROUGH.md). Run the experiment with `.\.venv\Scripts\python.exe experiments/04_evaluation.py` and the tests with `.\.venv\Scripts\python.exe -m unittest discover -s tests/task_04 -v`. Discovery from `tests/` includes all four tasks.

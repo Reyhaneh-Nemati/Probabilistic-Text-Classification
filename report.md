@@ -1,6 +1,6 @@
 # Experiment report
 
-This report covers the first two sections of the [internship assignment](../Intern_01_Python_Statistics_Project.pdf). The theory follows the [probability and statistics study guide](../Probability_Statistics_Study_Guide_Audited_Expanded.pdf), especially Chapters 1, 3–6, 9, and 12. The data source is the [UCI SMS Spam Collection](https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip). Run the experiments from the repository root using the [setup instructions](README.md).
+This report documents the completed sections of the [internship assignment](../Intern_01_Python_Statistics_Project.pdf). The theory follows the [probability and statistics study guide](../Probability_Statistics_Study_Guide_Audited_Expanded.pdf), especially Chapters 1, 3–6, 9, and 12. The data source is the [UCI SMS Spam Collection](https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip). Run the experiments from the repository root using the [setup instructions](README.md).
 
 ## 01. Statistical analysis
 
@@ -121,3 +121,24 @@ $env:PYTHONPATH = (Resolve-Path .\src).Path
 ```
 
 All 12 tests passed and both experiments completed. Bernoulli's explicit vocabulary loop produced the same validation coverage and accuracy as the previous scoring formula. The numerical log loss agrees to the reported precision.
+
+## 04. Evaluation and information theory
+
+**Hypothesis.** Models that see the text will improve log loss over a constant training-class prior. Different models can rank differently under threshold-based and probability-based metrics.
+
+**Setup.** Use the seed-42 split. Fit the vocabulary and model parameters on 3,611 training messages. Use the existing Bernoulli settings and the default experiments' lowest-validation-log-loss Multinomial and logistic settings. Each forecast is evaluated on the same 774 test messages, including 96 spam messages. The baseline uses the training spam prior of 0.124342 for every message. The decision threshold is strictly above 0.5 for spam and the ECE uses ten equal-width bins.
+
+| Model | Accuracy | Precision | Recall | F1 | BCE | Brier | ECE | BCE reduction |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Class prior | 87.60% | 0.0000 | 0.0000 | 0.0000 | 0.3749 | 0.1086 | 0.0003 | 0.0000 |
+| Bernoulli NB | 97.55% | 1.0000 | 0.8021 | 0.8902 | 0.2586 | 0.0239 | 0.0250 | 0.1162 |
+| Multinomial MAP | 98.45% | 0.9667 | 0.9063 | 0.9355 | 0.1546 | 0.0133 | 0.0127 | 0.2202 |
+| Logistic regression | 98.19% | 0.9881 | 0.8646 | 0.9222 | 0.0686 | 0.0157 | 0.0194 | 0.3063 |
+
+**Interpretation.** Multinomial MAP catches 87 of 96 spam messages and flags three ham messages. Logistic regression catches 83 and flags one ham. Logistic regression has the lowest log loss, which reflects probabilities assigned to the true labels, while MAP has the highest F1 and lowest Brier in this comparison. The constant baseline has the smallest ECE because its sole forecast nearly matches the test spam rate. Its F1 of zero and larger log loss show why we report the metrics together.
+
+**Information example.** Two equally likely contexts have known spam probabilities 0.25 and 0.75. The unconditional distribution is balanced, with entropy 0.693147 nats. The true conditional entropy is 0.562335, so mutual information is 0.130812. A model forecasting spam at 0.40 and 0.60 has expected cross-entropy 0.612192. Its loss reduction from the true marginal is 0.080955. Its mean conditional KL is 0.049857, the difference between its expected cross-entropy and conditional entropy. The SMS loss improvements use a fitted baseline and a single observed label per message. The conditional KL demonstration uses known distributions supplied by construction.
+
+**Hand checks.** All six Task 04 tests passed. The confusion fixture gives `TP=1, FP=2, TN=1, FN=1`, so accuracy and F1 both equal `2/5`. For labels `[0,1]` and forecasts `[0.25,0.75]`, mean log loss equals `-log(0.75)` and the Brier score equals 0.0625. The ECE fixture gives `(2/3)*0.375 + (1/3)*1 = 7/12`. The KL checks cover identical distributions, a known positive value, and zero support in the forecast.
+
+**NLP application.** Precision and recall show the trade-off between blocking ham and catching spam. BCE, Brier, and ECE describe probability quality for later threshold and calibration analysis. [Results JSON](results/tables/04_evaluation.json) · [Walkthrough](TASK_04_WALKTHROUGH.md)
