@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from sms_spam.data import deduplicate, read_messages, stratified_split
-from sms_spam.features import fit_vocabulary, tokenize
+from sms_spam.features import count_matrix, fit_vocabulary, tokenize
 from sms_spam.naive_bayes import NaiveBayes, dirichlet_predictive, posterior_from_log_scores
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,12 +96,52 @@ def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
+def compare_sklearn(train, labels, validation, validation_labels, vocabulary, predictions, alpha):
+    """Compare equivalent fixed-probability models on identical features."""
+    import sklearn
+    from sklearn.naive_bayes import BernoulliNB, MultinomialNB
+
+    x_train = count_matrix(train, vocabulary)
+    x_validation = count_matrix(validation, vocabulary)
+    references = {
+        "Bernoulli": BernoulliNB(alpha=1.0, binarize=0.0),
+        "Multinomial MAP": MultinomialNB(alpha=alpha - 1),
+        "Multinomial mean": MultinomialNB(alpha=alpha),
+    }
+    tolerance = 1e-10
+    comparisons = {}
+    for name, reference in references.items():
+        reference.fit(x_train, labels)
+        actual = np.array([row["spam_probability"] for row in predictions[name]])
+        expected = reference.predict_proba(x_validation)[:, 1]
+        actual_labels = actual > 0.5
+        expected_labels = reference.predict(x_validation)
+        max_error = float(np.max(np.abs(actual - expected)))
+        disagreements = int(np.count_nonzero(actual_labels != expected_labels))
+        comparisons[name] = {
+            "sklearn_model": type(reference).__name__,
+            "sklearn_alpha": reference.alpha,
+            "our_accuracy": float(np.mean(actual_labels == validation_labels)),
+            "sklearn_accuracy": float(np.mean(expected_labels == validation_labels)),
+            "max_absolute_probability_difference": max_error,
+            "label_disagreements": disagreements,
+            "passed": max_error <= tolerance and disagreements == 0,
+        }
+    return {
+        "sklearn_version": sklearn.__version__,
+        "validation_size": len(validation),
+        "probability_tolerance": tolerance,
+        "models": comparisons,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=ROOT / "data/raw/SMSSpamCollection")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--alpha", type=float, default=2.0, help="Common Dirichlet parameter, greater than 1")
     parser.add_argument("--output", type=Path, default=ROOT / "results")
+    parser.add_argument("--compare-sklearn", action="store_true", help="Run the optional reference comparison")
     args = parser.parse_args()
     if not np.isfinite(args.alpha) or args.alpha <= 1:
         parser.error("--alpha must be finite and greater than 1 for the interior MAP comparison")
@@ -146,6 +186,23 @@ def main():
     save_figure(figures / "02_naive_bayes_validation.png", summaries, len(validation))
     for name, result in summaries.items():
         print(f"{name}: {result['scored']}/{len(validation)} scored, accuracy={result['accuracy_on_scored']}")
+    if args.compare_sklearn:
+        validation_labels = [message.label for message in splits["validation"]]
+        comparison = compare_sklearn(
+            train, labels, validation, validation_labels, vocabulary, predictions, args.alpha
+        )
+        comparison["dataset_sha256"] = summary["dataset_sha256"]
+        comparison["seed"] = args.seed
+        comparison["dirichlet_alpha"] = args.alpha
+        path = args.output / "tables/02_sklearn_comparison.json"
+        write_json(path, comparison)
+        for name, result in comparison["models"].items():
+            print(f"{name} vs scikit-learn: max probability difference "
+                  f"{result['max_absolute_probability_difference']:.3g}, "
+                  f"label disagreements {result['label_disagreements']}")
+        print(f"Reference comparison saved to {path}")
+        if not all(result["passed"] for result in comparison["models"].values()):
+            raise SystemExit("A scikit-learn comparison exceeded the agreement criteria")
 
 
 if __name__ == "__main__":

@@ -210,6 +210,21 @@
           0.0013137187128072082
         ]
       ],
+      "independence_check": {
+        "expected_joint": [
+          [
+            0.955484952015523,
+            0.009621666649666806
+          ],
+          [
+            0.03454551046024559,
+            0.0003478708745647109
+          ]
+        ],
+        "max_absolute_difference": 0.0013137187128072093,
+        "independent_within_tolerance": false,
+        "tolerance": 1e-12
+      },
       "covariance": 0.0013137187128072078,
       "mutual_information_bits": 0.002026673835005573
     },
@@ -272,6 +287,21 @@
           -1.360238857943455e-05
         ]
       ],
+      "independence_check": {
+        "expected_joint": [
+          [
+            0.987995892078649,
+            0.0012514197493079784
+          ],
+          [
+            0.010739085783463578,
+            1.360238857943455e-05
+          ]
+        ],
+        "max_absolute_difference": 1.3602388579434617e-05,
+        "independent_within_tolerance": false,
+        "tolerance": 1e-12
+      },
       "covariance": -1.3602388579434547e-05,
       "mutual_information_bits": 1.974292494805843e-05
     },
@@ -334,6 +364,21 @@
           -0.001240073213922551
         ]
       ],
+      "independence_check": {
+        "expected_joint": [
+          [
+            0.7384338371337444,
+            0.05666638558340484
+          ],
+          [
+            0.19029667511569887,
+            0.01460310216715195
+          ]
+        ],
+        "max_absolute_difference": 0.00124007321392261,
+        "independent_within_tolerance": false,
+        "tolerance": 1e-12
+      },
       "covariance": -0.0012400732139225485,
       "mutual_information_bits": 0.00010496189372211323
     }
@@ -399,6 +444,21 @@
           0.02113898415415956
         ]
       ],
+      "independence_check": {
+        "expected_joint": [
+          [
+            0.845103054062401,
+            0.12000356460278876
+          ],
+          [
+            0.03055465848260044,
+            0.004338722852209867
+          ]
+        ],
+        "max_absolute_difference": 0.021138984154159574,
+        "independent_within_tolerance": false,
+        "tolerance": 1e-12
+      },
       "covariance": 0.02113898415415955,
       "mutual_information_bits": 0.05231474846697207,
       "word_entropy_bits": 0.2183673023192016
@@ -462,6 +522,21 @@
           0.0076221760320188455
         ]
       ],
+      "independence_check": {
+        "expected_joint": [
+          [
+            0.8669278101214012,
+            0.12310265235436722
+          ],
+          [
+            0.008729902423600125,
+            0.0012396351006313902
+          ]
+        ],
+        "max_absolute_difference": 0.007622176032018868,
+        "independent_within_tolerance": false,
+        "tolerance": 1e-12
+      },
       "covariance": 0.007622176032018846,
       "mutual_information_bits": 0.022243713948308475,
       "word_entropy_bits": 0.08059112159795961

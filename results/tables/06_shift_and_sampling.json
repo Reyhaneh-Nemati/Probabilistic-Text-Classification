@@ -266,16 +266,16 @@
   },
   "ensemble": {
     "spam_probabilities_by_model": {
-      "Bernoulli NB": 0.9997495918161463,
+      "Bernoulli NB": 0.9997495918161445,
       "Multinomial MAP": 0.9999946786546339,
       "Temperature-scaled logistic regression": 0.49191672641523404
     },
     "theory": {
-      "mean": 0.8305536656286714,
-      "marginal_variance": 0.1407342741394485,
-      "mean_conditional_variance": 0.08339677582826614,
-      "variance_of_conditional_means": 0.05733749831118237,
-      "total_variance": 0.1407342741394485
+      "mean": 0.8305536656286708,
+      "marginal_variance": 0.1407342741394489,
+      "mean_conditional_variance": 0.08339677582826673,
+      "variance_of_conditional_means": 0.05733749831118217,
+      "total_variance": 0.1407342741394489
     },
     "draws": 100000,
     "simulated_mean": 0.82911,

@@ -52,6 +52,29 @@ def marginals(joint) -> tuple[np.ndarray, np.ndarray]:
     return joint.sum(axis=1), joint.sum(axis=0)
 
 
+def independence_check(joint, *, atol=1e-12):
+    """Compare a joint distribution with the product of its marginals.
+
+    This describes the supplied distribution; it is not a significance test.
+    """
+    joint = np.asarray(joint, dtype=float)
+    if (joint.ndim != 2 or joint.size == 0 or not np.isfinite(joint).all()
+            or (joint < 0).any() or not np.isclose(joint.sum(), 1, atol=1e-12, rtol=0)):
+        raise ValueError("Expected a finite nonnegative joint distribution summing to one")
+    if not np.isfinite(atol) or atol < 0:
+        raise ValueError("Expected a finite nonnegative tolerance")
+    expected = np.outer(*marginals(joint))
+    difference = joint - expected
+    maximum = float(np.max(np.abs(difference)))
+    return {
+        "expected_joint": expected,
+        "difference": difference,
+        "max_absolute_difference": maximum,
+        "independent_within_tolerance": maximum <= atol,
+        "tolerance": float(atol),
+    }
+
+
 def conditional_probability(joint) -> np.ndarray:
     """Return P(column | row), with NaN for rows of zero probability."""
     row_mass, _ = marginals(joint)

@@ -1,0 +1,225 @@
+{
+  "dataset_sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+  "seed": 42,
+  "test_size": 774,
+  "bootstrap_repetitions": 10000,
+  "family_alpha": 0.05,
+  "per_test_alpha": 0.016666666666666666,
+  "power_alternative_probability_first_only_given_disagreement": 0.75,
+  "dependence_audit": {
+    "exact_normalized_duplicates_in_test": 0,
+    "near_duplicate_pairs": 5,
+    "test_groups": 769,
+    "groups_with_multiple_messages": 5,
+    "largest_group": 2,
+    "test_messages_matching_training_templates": 25,
+    "test_messages_matching_validation_templates": 8,
+    "test_messages_without_development_template_matches": 745
+  },
+  "comparisons": [
+    {
+      "first": "Logistic regression",
+      "second": "Multinomial MAP",
+      "first_metrics": {
+        "true_positive": 83,
+        "false_positive": 1,
+        "true_negative": 677,
+        "false_negative": 13,
+        "accuracy": 0.9819121447028424,
+        "precision": 0.9880952380952381,
+        "recall": 0.8645833333333334,
+        "f1": 0.9222222222222223
+      },
+      "second_metrics": {
+        "true_positive": 87,
+        "false_positive": 3,
+        "true_negative": 675,
+        "false_negative": 9,
+        "accuracy": 0.9844961240310077,
+        "precision": 0.9666666666666667,
+        "recall": 0.90625,
+        "f1": 0.9354838709677419
+      },
+      "accuracy_clt": {
+        "difference": -0.002583979328165375,
+        "standard_error": 0.004836415652341223,
+        "interval": [
+          -0.01206317982101996,
+          0.00689522116468921
+        ]
+      },
+      "accuracy_difference_without_development_template_matches": -0.0026845637583892616,
+      "f1_difference": -0.013261648745519605,
+      "paired_bootstrap": {
+        "accuracy_interval": [
+          -0.011627906976744186,
+          0.006459948320413436
+        ],
+        "f1_interval": [
+          -0.05503589734562091,
+          0.02752249486022478
+        ]
+      },
+      "group_bootstrap": {
+        "accuracy_interval": [
+          -0.011673151750972763,
+          0.006476683937823834
+        ],
+        "f1_interval": [
+          -0.05661231884057971,
+          0.02820814307642176
+        ]
+      },
+      "mcnemar": {
+        "first_only_correct": 6,
+        "second_only_correct": 8,
+        "p_value": 0.79052734375
+      },
+      "bonferroni_p_value": 1.0,
+      "reject_after_bonferroni": false,
+      "power_at_observed_discordances": {
+        "reject_at_or_below": 2,
+        "reject_at_or_above": 12,
+        "actual_type_i_error": 0.012939453125,
+        "type_ii_error": 0.7188691645860672,
+        "power": 0.28113083541393286
+      }
+    },
+    {
+      "first": "Logistic regression",
+      "second": "Bernoulli NB",
+      "first_metrics": {
+        "true_positive": 83,
+        "false_positive": 1,
+        "true_negative": 677,
+        "false_negative": 13,
+        "accuracy": 0.9819121447028424,
+        "precision": 0.9880952380952381,
+        "recall": 0.8645833333333334,
+        "f1": 0.9222222222222223
+      },
+      "second_metrics": {
+        "true_positive": 77,
+        "false_positive": 0,
+        "true_negative": 678,
+        "false_negative": 19,
+        "accuracy": 0.975452196382429,
+        "precision": 1.0,
+        "recall": 0.8020833333333334,
+        "f1": 0.8901734104046243
+      },
+      "accuracy_clt": {
+        "difference": 0.006459948320413436,
+        "standard_error": 0.003412593054193107,
+        "interval": [
+          -0.00022861115969659632,
+          0.013148507800523469
+        ]
+      },
+      "accuracy_difference_without_development_template_matches": 0.006711409395973154,
+      "f1_difference": 0.032048811817598,
+      "paired_bootstrap": {
+        "accuracy_interval": [
+          0.0,
+          0.012919896640826873
+        ],
+        "f1_interval": [
+          0.002423574850365929,
+          0.06647155727559735
+        ]
+      },
+      "group_bootstrap": {
+        "accuracy_interval": [
+          0.0,
+          0.01297016861219196
+        ],
+        "f1_interval": [
+          0.0024983344437041755,
+          0.06670566969766067
+        ]
+      },
+      "mcnemar": {
+        "first_only_correct": 6,
+        "second_only_correct": 1,
+        "p_value": 0.125
+      },
+      "bonferroni_p_value": 0.375,
+      "reject_after_bonferroni": false,
+      "power_at_observed_discordances": {
+        "reject_at_or_below": 0,
+        "reject_at_or_above": 7,
+        "actual_type_i_error": 0.015625,
+        "type_ii_error": 0.866455078125,
+        "power": 0.133544921875
+      }
+    },
+    {
+      "first": "Multinomial MAP",
+      "second": "Bernoulli NB",
+      "first_metrics": {
+        "true_positive": 87,
+        "false_positive": 3,
+        "true_negative": 675,
+        "false_negative": 9,
+        "accuracy": 0.9844961240310077,
+        "precision": 0.9666666666666667,
+        "recall": 0.90625,
+        "f1": 0.9354838709677419
+      },
+      "second_metrics": {
+        "true_positive": 77,
+        "false_positive": 0,
+        "true_negative": 678,
+        "false_negative": 19,
+        "accuracy": 0.975452196382429,
+        "precision": 1.0,
+        "recall": 0.8020833333333334,
+        "f1": 0.8901734104046243
+      },
+      "accuracy_clt": {
+        "difference": 0.00904392764857881,
+        "standard_error": 0.004649983377922718,
+        "interval": [
+          -6.98723008596188e-05,
+          0.01815772759801724
+        ]
+      },
+      "accuracy_difference_without_development_template_matches": 0.009395973154362415,
+      "f1_difference": 0.045310460563117605,
+      "paired_bootstrap": {
+        "accuracy_interval": [
+          0.0,
+          0.01808785529715762
+        ],
+        "f1_interval": [
+          0.006582719378958713,
+          0.08911554085650347
+        ]
+      },
+      "group_bootstrap": {
+        "accuracy_interval": [
+          0.0,
+          0.018111254851228976
+        ],
+        "f1_interval": [
+          0.005495900139893567,
+          0.08939022718792151
+        ]
+      },
+      "mcnemar": {
+        "first_only_correct": 10,
+        "second_only_correct": 3,
+        "p_value": 0.09228515625
+      },
+      "bonferroni_p_value": 0.27685546875,
+      "reject_after_bonferroni": false,
+      "power_at_observed_discordances": {
+        "reject_at_or_below": 1,
+        "reject_at_or_above": 12,
+        "actual_type_i_error": 0.00341796875,
+        "type_ii_error": 0.8732939958572388,
+        "power": 0.12670600414276126
+      }
+    }
+  ]
+}

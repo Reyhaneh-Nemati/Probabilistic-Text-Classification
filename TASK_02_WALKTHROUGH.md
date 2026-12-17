@@ -48,7 +48,7 @@ Example with token counts `[3, 1, 0]` and Dirichlet parameter 2 per word:
 The output is two values, one per class, containing the log prior plus log likelihood.
 
 - **Multinomial.** `self.log_probabilities[:, indices]` selects every requested token column for both classes. If the indices are `[2, 2, 1]`, column 2 is selected twice. `.sum(axis=1)` adds within each class.
-- **Bernoulli.** Turn the message's indices into a set. Start with a copy of the two log priors, then loop over every vocabulary column. If the column is present, add its presence log probability to each class. Otherwise add its absence log probability, computed by `np.log1p(-p)`. For the message `["free"]` in the three-word example, the result is the log prior plus `log(1-P(call)) + log(P(free)) + log(1-P(win))` within each class. `[:, index]` selects the two entries for that word, one for ham and one for spam.
+- **Bernoulli.** Turn the message's indices into a set. Start with a copy of the two log priors, then loop over every vocabulary column. If the column is present, add its presence log probability to each class. Otherwise add its absence log probability. Fitting computes both log probabilities directly from the smoothed counts, which preserves very small absence probabilities when presence rounds to one. For the message `["free"]` in the three-word example, the result is the log prior plus `log(1-P(call)) + log(P(free)) + log(1-P(win))` within each class. `[:, index]` selects the two entries for that word, one for ham and one for spam.
 - **Integrated Multinomial.** Call `dirichlet_predictive` once for ham and once for spam. Add the corresponding prior to each result.
 
 ### `dirichlet_predictive(tokens, parameters)`
@@ -116,7 +116,7 @@ $env:PYTHONPATH = (Resolve-Path .\src).Path
 .\.venv\Scripts\python.exe experiments/02_naive_bayes.py
 ```
 
-The first test command finds five Section 02 tests. The second runs all 12 across both task folders. Each folder has an `__init__.py` so discovery from `tests/` descends into it. The experiment generates these files:
+The first test command finds eight Section 02 tests. The second runs the whole project suite. Each task folder has an `__init__.py` so discovery from `tests/` descends into it. The experiment generates these files:
 
 | File | What to read |
 |---|---|
@@ -137,6 +137,24 @@ The first test command finds five Section 02 tests. The second runs all 12 acros
 | `test_stable_normalization_and_long_message` | Equal very negative logits normalize to `[0.5, 0.5]`. A message with 5,000 repeated tokens still returns finite nonnegative probabilities that sum to one. |
 
 `assert_allclose` allows small floating-point differences. `assert_array_equal` checks exact values. `assertRaisesRegex` checks the exception type and matches part of its message, so it checks the intended failure case.
+
+The model tests call `fit()` and `predict_proba()` directly with a tiny corpus. For example, the MLE test reads the model's fitted word probabilities and compares them with the fractions calculated from the toy token counts. The experiment tests call `evaluate()` and check how it translates predictions and true labels into coverage, accuracy, and loss.
+
+[test_experiment.py](tests/task_02/test_experiment.py) imports the numbered script with `importlib.import_module()`. It trains on one ham message containing `call` and one spam message containing `win`. On three labeled examples, MLE gets `call` right, puts all probability on spam for a ham example containing `win`, and has no class posterior for `call win`. The assertions check all three saved rows, 2 of 3 coverage, 50% accuracy on scored messages, and the `None` value used to represent infinite average loss. A second test uses smoothing so the loss is finite, then checks the average against `(-log(2/3) - log(1/3)) / 2`.
+
+### Optional scikit-learn comparison
+
+Install scikit-learn in the virtual environment if needed. From the repository root in PowerShell, run:
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\src).Path
+.\.venv\Scripts\python.exe -m pip install scikit-learn
+.\.venv\Scripts\python.exe experiments/02_naive_bayes.py --compare-sklearn
+```
+
+`action="store_true"` sets the argument to true when you supply the flag. After the usual experiment, `compare_sklearn()` uses the existing training vocabulary to encode the same training and validation messages. Scikit-learn's Bernoulli model binarizes positive counts to presence flags. Its Multinomial models use the raw counts. Reference add-`alpha` smoothing matches our posterior mean. Reference add-`(alpha - 1)` smoothing matches our interior MAP. The benchmark covers these fixed-probability smoothed models. The hand calculations cover raw MLE's impossible messages and the Bayesian sequential update.
+
+For each model, `predict_proba(x_validation)[:, 1]` reads the reference spam probabilities. Subtract the saved probabilities from the matching implementation, take the absolute value, and report the largest difference. Also compare predicted labels and accuracy. The command exits with an error if the probability difference exceeds `1e-10` or any label differs. The verified seed-42 comparison matched all 774 labels for each model. [Saved comparison results](results/tables/02_sklearn_comparison.json)
 
 ## Present and defend it
 

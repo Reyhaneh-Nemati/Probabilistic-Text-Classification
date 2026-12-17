@@ -36,6 +36,12 @@ class NaiveBayesTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Interior MAP"):
             self.fit("multinomial", "map", alpha=1)
 
+    def test_tiny_bernoulli_smoothing_preserves_absence_probability(self):
+        model = NaiveBayes({"word": 0}, "bernoulli", alpha=1e-20).fit([["word"], []], [0, 1])
+        probability = model.predict_proba([])[0]
+        self.assertGreater(probability, 0)
+        self.assertAlmostEqual(probability / 1e-20, 1.0)
+
     def test_impossible_and_unknown_tokens(self):
         mle = self.fit("multinomial", "mle")
         np.testing.assert_allclose(mle.predict_proba(["unknown"]), [2/3, 1/3])

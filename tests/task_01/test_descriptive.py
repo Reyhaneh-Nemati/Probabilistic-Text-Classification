@@ -4,11 +4,28 @@ import numpy as np
 
 from sms_spam.descriptive import (
     binary_counts, conditional_probability, covariance, entropy, expectation,
-    joint_probability, marginals, mutual_information, standard_deviation, variance,
+    independence_check, joint_probability, marginals, mutual_information, standard_deviation, variance,
 )
 
 
 class DescriptiveTests(unittest.TestCase):
+    def test_independence_check_and_tolerance(self):
+        independent = independence_check(joint_probability([[3, 1], [6, 2]]))
+        self.assertTrue(independent["independent_within_tolerance"])
+        np.testing.assert_allclose(independent["difference"], 0, atol=1e-12)
+        dependent = independence_check(joint_probability([[1, 0], [0, 1]]))
+        self.assertFalse(dependent["independent_within_tolerance"])
+        np.testing.assert_allclose(dependent["expected_joint"], [[.25, .25], [.25, .25]])
+        self.assertAlmostEqual(dependent["max_absolute_difference"], .25)
+        self.assertTrue(independence_check(joint_probability([[1, 0], [0, 1]]), atol=.25)["independent_within_tolerance"])
+
+    def test_independence_check_rejects_invalid_input(self):
+        for joint in ([[1, -1], [0, 1]], [[0, 0], [0, 0]], [[float("nan"), 1]]):
+            with self.assertRaises(ValueError):
+                independence_check(joint)
+        with self.assertRaises(ValueError):
+            independence_check([[1]], atol=-1)
+
     def test_population_moments(self):
         self.assertEqual(expectation([1, 3]), 2)
         self.assertEqual(variance([1, 3]), 1)

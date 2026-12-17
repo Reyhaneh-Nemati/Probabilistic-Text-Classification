@@ -60,8 +60,13 @@ class NaiveBayes:
                     counts[label, index] += count
 
         if self.kind == "bernoulli":
-            self.probabilities = (counts + self.alpha) / (class_counts[:, None] + 2 * self.alpha)
-            self.log_absence = np.log1p(-self.probabilities)
+            # Compute both outcomes from their counts so a rounded presence of 1
+            # does not erase the smoothed absence probability.
+            class_sizes = class_counts[:, None]
+            log_total = np.logaddexp(np.log(class_sizes), np.log(self.alpha) + np.log(2))
+            self.log_probabilities = np.log(counts + self.alpha) - log_total
+            self.log_absence = np.log(class_sizes - counts + self.alpha) - log_total
+            self.probabilities = np.exp(self.log_probabilities)
         else:
             self.posterior_parameters = counts + self.alpha
             adjusted = counts
@@ -76,8 +81,8 @@ class NaiveBayes:
                 raise ValueError("Multinomial MLE requires at least one known token per class")
             self.probabilities = adjusted / totals
 
-        with np.errstate(divide="ignore"):
-            self.log_probabilities = np.log(self.probabilities)
+            with np.errstate(divide="ignore"):
+                self.log_probabilities = np.log(self.probabilities)
         return self
 
     def log_scores(self, document, *, integrated=False):

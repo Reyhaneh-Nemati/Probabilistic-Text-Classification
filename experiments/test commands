@@ -1,5 +1,6 @@
 task 1:
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_descriptive.py -v
+$env:PYTHONPATH = (Resolve-Path .\src).Path
+.\.venv\Scripts\python.exe -m unittest discover -s tests/task_01 -p test_descriptive.py -v
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe experiments/01_data_analysis.py
 git check-ignore data/raw/SMSSpamCollection

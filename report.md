@@ -1,6 +1,6 @@
 # Experiment report
 
-This report documents the completed sections of the [internship assignment](../Intern_01_Python_Statistics_Project.pdf). The theory follows the [probability and statistics study guide](../Probability_Statistics_Study_Guide_Audited_Expanded.pdf), especially Chapters 1, 3–6, 9, and 12. The data source is the [UCI SMS Spam Collection](https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip). Run the experiments from the repository root using the [setup instructions](README.md).
+This report covers all seven sections of the supplied *Probabilistic Text Classification from Scratch* internship assignment. The methods draw on Chapters 1, 3–6, 9, 11, and 12 of the supplied *Probability and Statistics* study guide. Run the experiments from the repository root. [UCI SMS Spam Collection](https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip) · [Setup](README.md)
 
 ## 01. Statistical analysis
 
@@ -8,7 +8,7 @@ This report documents the completed sections of the [internship assignment](../I
 
 **Theoretical expectation.** Independence requires the joint table to equal the outer product of its marginals. Conditional independence requires that equality separately within each class. The difference for the both-present cell is the covariance of the binary indicators. Word/class mutual information is zero for an exactly independent population table.
 
-**Setup.** Start with 5,574 UCI rows. Normalize Unicode, case, and whitespace and group by normalized text before splitting. Removed 415 same-label duplicate rows and found zero conflicting groups. The seed-42 split of 5,159 messages has 3,611 train, 774 validation, and 774 test. All statistics below use training messages.
+**Setup.** Start with 5,574 rows from the UCI SMS Spam Collection archive. The extracted `SMSSpamCollection` file has SHA-256 `7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d`. Normalize Unicode, case, and whitespace and group by normalized text before splitting. The cleanup removed 415 same-label duplicate rows and found zero conflicting groups. Seed 42 shuffles each class separately and allocates approximately 70%, 15%, and 15% to training, validation, and test. The resulting sizes are 3,611, 774, and 774. All statistics below use training messages.
 
 | Class | Training messages | Mean tokens | Standard deviation |
 |---|---:|---:|---:|
@@ -122,6 +122,56 @@ $env:PYTHONPATH = (Resolve-Path .\src).Path
 
 All 12 tests passed and both experiments completed. Bernoulli's explicit vocabulary loop produced the same validation coverage and accuracy as the previous scoring formula. The numerical log loss agrees to the reported precision.
 
+### Additional verification
+
+Tokenizer tests document that digits are kept, apostrophes split tokens, and empty or punctuation-only inputs yield no tokens. Task 02's experiment tests verify a finite mean log loss by hand and check the coverage and accuracy denominators when some predictions are impossible. In the zero-likelihood fixture, the evaluator scores two of three messages and gets one right. The scored mistake gives the true class probability zero, so the loss is infinite and stored as JSON `null`.
+
+The optional `--compare-sklearn` run fits reference models on the same features and compares spam probabilities for all 774 validation messages. Bernoulli with Beta(1,1) and Multinomial interior MAP and posterior mean with Dirichlet parameter 2 each had zero label disagreements. The largest absolute probability difference across all comparisons was about `3.00e-12`, within the specified `1e-10` tolerance. A separate regression test checks that tiny positive Bernoulli smoothing preserves a finite absence log probability even when the fitted presence probability rounds to one. [Reference comparison JSON](results/tables/02_sklearn_comparison.json)
+
+## 03. Logistic regression
+
+**Assignment goal.** Build a binary text classifier directly in NumPy and show how it learns. This section requires a stable sigmoid and binary cross-entropy, analytical gradient and Hessian, batch gradient descent and mini-batch SGD, a finite-difference gradient check, and inspection of Hessian eigenvalues on a small problem. It also asks us to explain the link between L2 regularization and Gaussian-prior MAP and to plot loss for several learning rates. We use the word counts prepared from the same preprocessing and vocabulary as the earlier tasks.
+
+**Hypothesis.** Logistic regression can learn predictive token weights by lowering binary cross-entropy. Learning rate affects convergence, and mini-batches allow several updates per epoch.
+
+**Setup and theory.** Reuse the seed-42 split and train-only vocabulary. Each of the 7,264 columns is a raw token count. The model calculates `z = X @ w + b` and applies stable sigmoid to obtain the spam probability. Training minimizes mean logit-based BCE plus `lambda * ||w||² / 2`. A zero-mean isotropic Gaussian prior on the weights gives a MAP interpretation with `lambda = 1/(n*sigma²)` under this mean-loss convention. The intercept is unpenalized. The analytical gradient uses the residual `p-y`. The Hessian weights each augmented feature outer product by `p(1-p)` and adds the L2 curvature to the weight block. These terms are positive semidefinite.
+
+### Computation from features to an update
+
+1. **Compute scores.** Multiply each message's count vector by the current token weights and add the bias. For a one-word vocabulary and the two rows `[[1], [0]]`, weight `[2]` and bias zero give logits `[2, 0]`.
+2. **Measure prediction error.** With labels `[1, 0]`, the spam probabilities are about `[0.8808, 0.5]`. The assigned probabilities of the correct labels are therefore `[0.8808, 0.5]`. The negative logs are about `[0.1269, 0.6931]`, giving mean BCE `0.4100`. The implementation calculates the same loss directly from logits using `logaddexp` to avoid unstable arithmetic when a probability rounds to zero or one.
+3. **Add L2 and return the training objective.** L2 costs `lambda * sum(w²) / 2`, so at `lambda=0.1` the example pays `0.1 * 2² / 2 = 0.2`. The objective returns a single value of about `0.6100`. Larger weights pay a larger cost, and the intercept contributes no penalty. This value is used to monitor training and to compute the numerical gradient. Validation reports BCE alone to measure prediction quality across settings.
+4. **Compute the direction of change.** The residuals are about `[-0.1192, 0.5]`. Their mean gives the bias gradient, about `0.1904`. Multiplying by the feature counts and averaging gives the data contribution to the weight gradient, about `-0.0596`. The L2 contribution is `0.1 * 2 = 0.2`, so the full weight gradient is about `0.1404`.
+5. **Take an update.** Subtract the learning rate times the gradient from each parameter. At rate `0.5`, this batch moves the weight from `2` to about `1.9298` and the bias from `0` to about `-0.0952`. Batch GD calculates one update using the entire training set. Mini-batch SGD repeats the same calculation on shuffled subsets.
+6. **Check derivatives independently.** Perturb one parameter in both directions and divide the difference in objectives by twice the step size. Compare that estimate to the analytical gradient. The Hessian captures second derivatives, and the experiment checks its eigenvalues on a small matrix where the curvature can be inspected.
+
+**Optimizer comparison.** Start from zero parameters in every run. Compare 20 epochs at the rates below, with L2 set to 0.001 and a mini-batch size of 128. Compare the same 774 validation records using unpenalized BCE and accuracy.
+
+| Optimizer | Rate | Final training objective | Validation BCE | Validation accuracy |
+|---|---:|---:|---:|---:|
+| Batch GD | 0.1 | 0.4262 | 0.4310 | 87.47% |
+| Batch GD | 0.5 | 0.2676 | 0.2703 | 90.31% |
+| Batch GD | 1.0 | 0.2003 | 0.2036 | 94.06% |
+| Mini-batch SGD | 0.1 | 0.1279 | 0.1335 | 96.12% |
+| Mini-batch SGD | 0.5 | 0.0792 | 0.0857 | 97.42% |
+| Mini-batch SGD | 1.0 | 0.0728 | 0.0788 | 97.55% |
+
+**Interpretation.** The rate-1 mini-batch run had the lowest validation BCE in this comparison. With 3,611 training rows, mini-batch SGD makes 29 updates per epoch and batch GD makes one. The plotted comparison holds data passes fixed. Optimizer conclusions can change with the update budget and rate range. The test set was held back.
+
+### Theory compared with the code
+
+| Check | Expected from theory | Verified result |
+|---|---|---|
+| Gradient on a two-feature toy problem | Central finite differences should agree for both weights and the intercept | Maximum absolute error `3.82e-12` in the experiment; tests checked with and without L2 |
+| Hessian curvature | The matrix is symmetric with nonnegative eigenvalues up to rounding | Experiment eigenvalues approximately `[0.005428, 0.169690, 0.642003]` |
+| Hand-computed Hessian | Rows `[0]` and `[2]` at zero parameters with L2 0.3 give `[[0.8,0.25],[0.25,0.25]]` | Matched element by element |
+| First GD update | Residuals `[0.5,-0.5,-0.5]` give new weights `[0,0.25]` and bias `1/12` at rate 0.5 | Matched batch GD and a single full-size mini-batch |
+| Stable probabilities and loss | Sigmoid approaches 0 or 1 for extreme logits. Confident wrong logits of magnitude 1,000 give BCE about 1,000. | Matched without overflow |
+
+All eight Task 03 tests passed. They also cover count features, the final partial mini-batch, seeded repeatability, learning on separable examples, and softmax shift invariance.
+
+**NLP application.** Logistic regression provides an interpretable linear classifier whose weights represent each token's contribution to spam log-odds. Its raw logits also support later probability evaluation and calibration. [Learning curves](results/figures/03_learning_curves.png) · [Raw metrics and diagnostics](results/tables/03_logistic_regression.json) · [Walkthrough and commands](TASK_03_WALKTHROUGH.md)
+
 ## 04. Evaluation and information theory
 
 **Hypothesis.** Models that see the text will improve log loss over a constant training-class prior. Different models can rank differently under threshold-based and probability-based metrics.
@@ -201,3 +251,37 @@ The 50% proposal has unit weights. At 2%, spam receives weight 25, which makes t
 **Ensemble.** For one validation message selected by proximity to a zero logistic score, Bernoulli, Multinomial MAP, and calibrated logistic regression forecast approximately 0.99975, 0.99999, and 0.49192. Uniformly choosing a model gives marginal spam probability 0.83055 and binary variance 0.14073. The average within-model variance is 0.08340 and the between-model variance is 0.05734. The sum agrees with the direct calculation. Across 100,000 simulations, the mean is 0.82911 and variance is 0.14169.
 
 **Hand checks and application.** Six tests cover equal priors, prior-odds arithmetic, the class sampler, exact importance estimates and missing support, and total variance. When spam prevalence changes in deployment, posterior correction can adapt decisions under a label-shift assumption. The sampling results quantify how scarce observations of a costly class can make estimated deployment loss volatile. [Results JSON](results/tables/06_shift_and_sampling.json) · [Experiment plot](results/figures/06_shift_and_sampling.png) · [Walkthrough](TASK_06_WALKTHROUGH.md)
+
+## 07. Paired statistical validation
+
+**Hypothesis and setup.** The accuracy difference between classifiers may be small relative to uncertainty from the finite test set. Refit the fixed Task 04 model configurations and evaluate all three pairwise differences on the same 774 test messages at the 0.5 cutoff. Align labels and predictions by original message ID. Accuracy is the primary endpoint, and F1 is descriptive. All differences use first model minus second model.
+
+**Intervals and exact test.** Each message contributes +1, 0, or −1 to the accuracy difference. The CLT interval uses the mean paired difference and sample standard error. The percentile bootstrap resamples both predictions and their shared label together 10,000 times and recomputes F1 in each replicate. Exact McNemar uses the two discordant counts and doubles the smaller fair-binomial tail. The three comparisons use Bonferroni at family alpha 0.05, giving a per-test level of 0.01667. The confidence intervals are individual 95% intervals.
+
+| First vs second | Accuracy difference (pp) | Paired CLT 95% (pp) | Paired bootstrap 95% (pp) | First-only / second-only correct | Exact p | Adjusted p |
+|---|---:|---|---|---:|---:|---:|
+| Logistic vs MAP | −0.26 | [−1.21, 0.69] | [−1.16, 0.65] | 6 / 8 | 0.7905 | 1.0000 |
+| Logistic vs Bernoulli | +0.65 | [−0.02, 1.31] | [0.00, 1.29] | 6 / 1 | 0.1250 | 0.3750 |
+| MAP vs Bernoulli | +0.90 | [−0.01, 1.82] | [0.00, 1.81] | 10 / 3 | 0.0923 | 0.2769 |
+
+| First vs second | F1 difference | Paired bootstrap 95% | Group-bootstrap 95%, accuracy (pp) |
+|---|---:|---|---|
+| Logistic vs MAP | −0.0133 | [−0.0550, 0.0275] | [−1.17, 0.65] |
+| Logistic vs Bernoulli | +0.0320 | [0.0024, 0.0665] | [0.00, 1.30] |
+| MAP vs Bernoulli | +0.0453 | [0.0066, 0.0891] | [0.00, 1.81] |
+
+**Dependence check.** The test partition has zero exact normalized duplicates. Requiring at least four distinct tokens per message and token-set Jaccard similarity of at least 0.8 detects five linked pairs and gives 769 groups. Resampling those groups as units changes the interval endpoints only slightly. Bootstrap and exact message-level inference assume independent units. Similar templates can correlate errors, and this heuristic groups messages using observable text overlap. The original source groups are unknown.
+
+**Cross-partition sensitivity.** The same heuristic finds 25 test messages with a training match and eight with a validation match. In total, 29 test messages match at least one development message. The other 745 messages give accuracy differences of −0.27 percentage points for Logistic vs MAP, +0.67 for Logistic vs Bernoulli, and +0.94 for MAP vs Bernoulli. The corresponding full-test differences are −0.26, +0.65, and +0.90. This sensitivity check quantifies overlap under the chosen token-set rule. Future messages from independent senders or collection periods could present different templates.
+
+**Actual size and power.** For the observed discordant counts, sum the null probabilities over the exact rejection region to obtain actual Type I error. Under a hypothetical first-model win probability of 0.75 conditional on discordance, summing over the same region gives power. Type II error is one minus that sum.
+
+| First vs second | Discordances | Actual Type I error | Type II error | Power |
+|---|---:|---:|---:|---:|
+| Logistic vs MAP | 14 | 0.0129 | 0.7189 | 0.2811 |
+| Logistic vs Bernoulli | 7 | 0.0156 | 0.8665 | 0.1335 |
+| MAP vs Bernoulli | 13 | 0.0034 | 0.8733 | 0.1267 |
+
+**Practical interpretation.** No accuracy comparison reaches the adjusted significance threshold. Few discordances limit precision and power. Logistic and MAP have similar observed accuracy and different error costs. Logistic blocked one legitimate message and missed 13 spam messages, while MAP blocked three legitimate messages and missed nine spam messages. Under the Task 05 costs this gives total costs 36 and 48 respectively at this cutoff. These costs describe the observed decisions. The exact test in this section evaluates accuracy.
+
+**Hand checks.** Nine tests cover ID alignment, a CLT interval with known standard error, zero-width intervals for identical predictions, grouped resampling, McNemar symmetry, exact enumeration, rejection-region calculations, rejection of mismatched inputs, and cross-partition template detection. With six discordances at alpha 0.05, rejection needs all six wins in one direction. The test verifies size `2/64` and power `0.75**6 + 0.25**6`. [Results](results/tables/07_paired_validation.json) · [Interval plot](results/figures/07_paired_accuracy.png) · [Walkthrough](TASK_07_WALKTHROUGH.md)

@@ -14,7 +14,7 @@ import numpy as np
 from sms_spam.data import deduplicate, read_messages, stratified_split
 from sms_spam.descriptive import (
     binary_counts, conditional_probability, covariance, entropy, expectation,
-    joint_probability, marginals, mutual_information, standard_deviation, variance,
+    independence_check, joint_probability, marginals, mutual_information, standard_deviation, variance,
 )
 from sms_spam.features import fit_vocabulary, tokenize
 
@@ -41,6 +41,7 @@ def summarize_table(x, y):
     px, py = marginals(joint)
     conditional = conditional_probability(joint)
     reverse = conditional_probability(joint.T)
+    independence = independence_check(joint)
     return {
         "counts": counts.tolist(),
         "joint": joint.tolist(),
@@ -48,7 +49,13 @@ def summarize_table(x, y):
         "marginal_y": py.tolist(),
         "p_y_given_x": [[None if np.isnan(p) else float(p) for p in row] for row in conditional],
         "p_x_given_y": [[None if np.isnan(p) else float(p) for p in row] for row in reverse],
-        "joint_minus_independent": (joint - np.outer(px, py)).tolist(),
+        "joint_minus_independent": independence["difference"].tolist(),
+        "independence_check": {
+            "expected_joint": independence["expected_joint"].tolist(),
+            "max_absolute_difference": independence["max_absolute_difference"],
+            "independent_within_tolerance": independence["independent_within_tolerance"],
+            "tolerance": independence["tolerance"],
+        },
         "covariance": covariance(x, y),
         "mutual_information_bits": mutual_information(joint),
     }

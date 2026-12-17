@@ -11,7 +11,7 @@
       "all_classes_impossible": 0,
       "true_class_impossible_among_scored": 0,
       "accuracy_on_scored": 0.9728682170542635,
-      "mean_log_loss_on_scored": 0.31575590792408836
+      "mean_log_loss_on_scored": 0.3157559079242632
     },
     "Multinomial MLE": {
       "scored": 711,
